@@ -15,7 +15,7 @@
     index.html, styles.css, app.js, schedule_theory.json и schedule_practice.json
     должны лежать в одной папке. Открытие файла через file:// не загрузит JSON.
   -->
-  <link rel="stylesheet" href="styles.css?v=110">
+  <link rel="stylesheet" href="styles.css?v=129">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
     /* Класс темы на html до отрисовки, чтобы фон не мигал. app.js дублирует класс на body. */
@@ -84,6 +84,7 @@
 </head>
 <body class="modal-open">
   <div class="app">
+    <div class="snowfall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div id="loader" class="loader">
       <div class="spinner" aria-hidden="true"></div>
       <p>Загружаем расписание…</p>
@@ -93,6 +94,7 @@
     <div id="error" class="notice" hidden></div>
 
     <div id="appContent" hidden>
+      <div class="garland" aria-hidden="true"></div>
       <header class="hero">
         <div class="logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22">
@@ -177,6 +179,7 @@
       </section>
 
       <section class="calendar" aria-label="Календарь">
+        <div class="garland" aria-hidden="true"></div>
         <div class="cal-nav">
           <button type="button" class="icon-btn" id="prevMonth" aria-label="Предыдущий месяц">
             <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
@@ -207,7 +210,8 @@
 
       <button type="button" class="btn btn-feedback" id="feedbackButton">Оставить отзыв / Ошибка</button>
       <p class="privacy">Приложение не собирает никакой информации о пользователях.</p>
-      <p class="app-version" id="appVersion">Версия: 1.104.110</p>
+      <p class="move-note">Приложение скоро переедет в нового бота</p>
+      <p class="app-version" id="appVersion">Версия: 1.106.129</p>
     </div>
   </div>
 
@@ -223,13 +227,6 @@
         <p class="hint link-result" id="linkStatus"></p>
       </form>
       <button type="button" class="btn btn-quiet" id="linkSkip">Позже</button>
-    </div>
-  </div>
-
-  <div class="overlay move-overlay" id="moveNotice" role="dialog" aria-modal="true" aria-labelledby="moveNoticeTitle">
-    <div class="modal">
-      <h2 id="moveNoticeTitle">Приложение скоро переедет в нового бота</h2>
-      <button type="button" class="btn btn-primary" id="moveNoticeButton">Понятно</button>
     </div>
   </div>
 
@@ -631,7 +628,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=104"></script>
+  <script type="module" src="app.js?v=106"></script>
   <script>
     (function () {
       function fileVersion(url) {

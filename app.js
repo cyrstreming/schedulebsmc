@@ -135,8 +135,6 @@ const feedbackText = document.querySelector("#feedbackText");
 const feedbackStatus = document.querySelector("#feedbackStatus");
 const notice = document.querySelector("#notice");
 const noticeButton = document.querySelector("#noticeButton");
-const moveNotice = document.querySelector("#moveNotice");
-const moveNoticeButton = document.querySelector("#moveNoticeButton");
 const groupPicker = document.querySelector("#groupPicker");
 const groupSearch = document.querySelector("#groupSearch");
 const groupList = document.querySelector("#groupList");
@@ -815,6 +813,50 @@ let applyingCloud = false;
 function syncUrl() {
   const meta = document.querySelector('meta[name="sync-url"]');
   return (meta && meta.content || "").trim().replace(/\/$/, "");
+}
+
+/** 1 декабря — 4 февраля по дате сервера. 5 февраля зимнее оформление уже выключено. */
+function winterSeason(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  if (!match) return false;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return month === 12 || month === 1 || (month === 2 && day < 5);
+}
+
+function moscowISO(instant) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Moscow",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(instant);
+}
+
+/** День с сервера. Часы телефона не используются: смена даты на устройстве зиму не включает. */
+async function serverDay() {
+  const url = syncUrl();
+  if (url) {
+    try {
+      const response = await fetch(`${url}/v1/now`, { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(data && data.date || "")) return data.date;
+      }
+    } catch (error) { /* запасной заголовок Date ниже */ }
+  }
+  try {
+    const response = await fetch(new URL(".", location.href), { method: "HEAD", cache: "no-store" });
+    const header = response.headers.get("date");
+    const instant = header ? new Date(header) : new Date(NaN);
+    if (!Number.isNaN(instant.getTime())) return moscowISO(instant);
+  } catch (error) { /* без даты сервера зимний вид не включается */ }
+  return "";
+}
+
+async function applySeason() {
+  const day = await serverDay();
+  document.documentElement.classList.toggle("winter", winterSeason(day));
 }
 
 function deviceToken() {
@@ -2969,7 +3011,7 @@ function closeOnBackdrop(overlay, close) {
 }
 
 function syncModal() {
-  const open = !moveNotice.hidden || !notice.hidden || !groupPicker.hidden || !pickMenu.hidden || !linkDialog.hidden || !settings.hidden || !installDialog.hidden || !feedbackDialog.hidden || !addDialog.hidden || !editDialog.hidden || !deleteDialog.hidden || !conflictDialog.hidden || !deletedDialog.hidden || !purgeDialog.hidden || !resetDayDialog.hidden;
+  const open = !notice.hidden || !groupPicker.hidden || !pickMenu.hidden || !linkDialog.hidden || !settings.hidden || !installDialog.hidden || !feedbackDialog.hidden || !addDialog.hidden || !editDialog.hidden || !deleteDialog.hidden || !conflictDialog.hidden || !deletedDialog.hidden || !purgeDialog.hidden || !resetDayDialog.hidden;
   document.body.classList.toggle("modal-open", open);
   document.body.style.top = "";
   document.body.style.position = "";
@@ -3042,20 +3084,6 @@ function closeNotice() {
   hideOverlay(notice, () => {
     if (!openPicker) return;
     showOverlay(groupPicker);
-  });
-}
-
-function closeMoveNotice() {
-  hideOverlay(moveNotice, () => {
-    if (linkGate) {
-      showOverlay(linkDialog);
-      return;
-    }
-    if (state.warnOnOpen) {
-      showOverlay(notice);
-      return;
-    }
-    if (awaitingGroup) showOverlay(groupPicker);
   });
 }
 
@@ -3730,7 +3758,6 @@ function bindEvents() {
     if (addNumber.value !== "skip" && addTimeTable()[addNumber.value]) addTime.value = addNumber.value;
     syncAddTimeFields();
   });
-  closeOnBackdrop(moveNotice, closeMoveNotice);
   closeOnBackdrop(notice, closeNotice);
   closeOnBackdrop(settings, closeSettings);
   closeOnBackdrop(pickMenu, closePickMenu);
@@ -3816,6 +3843,7 @@ async function init() {
   applyLook();
   applyColors();
   syncFilterVisibility();
+  applySeason();
   if (tg) {
     tg.ready();
     if (typeof tg.expand === "function") tg.expand();
@@ -3833,11 +3861,18 @@ async function init() {
   }
 
   noticeButton.addEventListener("click", closeNotice);
-  moveNoticeButton.addEventListener("click", closeMoveNotice);
   linkGate = needsLinkCode();
-  notice.hidden = true;
-  if (linkGate || !state.warnOnOpen) document.documentElement.classList.remove("no-entry-warn");
-  showOverlay(moveNotice);
+  if (linkGate) {
+    notice.hidden = true;
+    document.documentElement.classList.remove("no-entry-warn");
+    showOverlay(linkDialog);
+  } else if (!state.warnOnOpen) {
+    notice.hidden = true;
+    document.documentElement.classList.remove("no-entry-warn");
+    syncModal();
+  } else {
+    showOverlay(notice);
+  }
   bindEvents();
   window.addEventListener("pagehide", () => {
     flushNotes();
@@ -3906,7 +3941,7 @@ async function init() {
         return;
       }
       awaitingGroup = true;
-      if (notice.hidden && moveNotice.hidden) {
+      if (notice.hidden) {
         showOverlay(groupPicker);
       }
     };
